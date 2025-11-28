@@ -4,8 +4,17 @@ import glob, os
 import numpy as np
 from ase import Atoms
 
+DP_PROPERTIES_DICT = {
+    "energy": "energy.npy",
+    "forces": "force.npy",
+    "virial": "virial.npy",
+    "polarizability": "polarizability.npy",
+}
 
-def expand_path(path_list: List[str]):
+
+def expand_path(path_list: Optional[List[str]] = None) -> List[str]:
+    if path_list is None:
+        return []
     all_path = []
     for path in path_list:
         for p in glob.glob(path):
@@ -14,7 +23,7 @@ def expand_path(path_list: List[str]):
     return all_path
 
 
-def read_dpdata(path: str, properties: Optional[List[str]] = ['energy', 'forces']):
+def read_dpdata(path: str, properties: Optional[List[str]] = ["energy", "forces"]):
     frames = []
     with open(os.path.join(path, "type_map.raw")) as f:
         type_map_list = f.read().splitlines()
@@ -31,7 +40,7 @@ def read_dpdata(path: str, properties: Optional[List[str]] = ['energy', 'forces'
         coord = np.load(os.path.join(dataset, "coord.npy"))
         atoms_info = {}
         for prop in properties:
-            atoms_info[prop] = np.load(os.path.join(dataset, f"{prop}.npy"))
+            atoms_info[prop] = np.load(os.path.join(dataset, DP_PROPERTIES_DICT[prop]))
 
         for i in range(len(box)):
             if real_type_list is not None:
@@ -65,7 +74,7 @@ class DeePMDData(AtomsDataset):
         self,
         datapath: Optional[List[str]] = None,
         indices: Optional[List[int]] = None,
-        properties: Optional[List[str]] = ['energy', 'forces'],
+        properties: Optional[List[str]] = ["energy", "forces"],
         spin: bool = False,
         cutoff: float = 4.0,
         *args,
@@ -105,3 +114,4 @@ class DeePMDData(AtomsDataset):
             frames = []
             for path in expand_path(datapath):
                 frames.extend(read_dpdata(path, self.properties))
+            self.frames.extend(frames)
